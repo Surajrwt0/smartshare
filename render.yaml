@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: smartshare
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m gunicorn app:app --workers 1 --timeout 120 --bind 0.0.0.0:$PORT
+
+    # Persistent disk — survives restarts and redeploys
+    # Free tier: 1 GB included
+    disk:
+      name: smartshare-data
+      mountPath: /var/data
+      sizeGB: 1
+
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true        # Render auto-generates a secure random value
+
+      # Point DB and uploads at the persistent disk
+      - key: DATABASE_URL
+        value: sqlite:////var/data/smartshare.db
+
+      - key: UPLOAD_FOLDER
+        value: /var/data/uploads
+
+      - key: FLASK_DEBUG
+        value: "false"

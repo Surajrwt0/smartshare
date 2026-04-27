@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><title>Upload — Smart Share</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+<header class="navbar">
+  <div class="logo"><i class="fas fa-graduation-cap"></i> Smart Share</div>
+  <nav>
+    <a href="{{ url_for('home') }}"><i class="fas fa-house"></i> <span>Home</span></a>
+    <a href="{{ url_for('upload') }}" class="active"><i class="fas fa-upload"></i> <span>Upload</span></a>
+    <a href="{{ url_for('my_notes') }}"><i class="fas fa-book"></i> <span>Notes</span></a>
+    <a href="{{ url_for('ai_tools') }}"><i class="fas fa-robot"></i> <span>AI Tools</span></a>
+    <a href="{{ url_for('profile') }}"><i class="fas fa-user"></i> <span>Profile</span></a>
+    <a href="{{ url_for('logout') }}"><i class="fas fa-right-from-bracket"></i> <span>Logout</span></a>
+  </nav>
+</header>
+<main class="page">
+  <div class="upload-wrap">
+    <div class="page-header" style="padding-left:0;padding-right:0;margin-bottom:1.5rem;">
+      <div class="page-header-left">
+        <h1>Upload Notes</h1>
+        <p>Share resources with students</p>
+      </div>
+    </div>
+    {% if message %}
+    {% set mt, mx = message %}
+    <div class="alert alert-{{ 'success' if mt=='success' else 'error' }}">
+      <i class="fas fa-{{ 'circle-check' if mt=='success' else 'circle-exclamation' }}"></i> {{ mx }}
+    </div>
+    {% endif %}
+    <form method="POST" enctype="multipart/form-data">
+      <div class="panel" style="display:flex;flex-direction:column;gap:1.1rem;">
+        <div class="field" style="margin:0;">
+          <label>Subject</label>
+          <select name="subject" required>
+            <option value="">Select a subject</option>
+            {% for s in allowed_subjects %}
+            <option value="{{ s }}">{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field" style="margin:0;">
+          <label>Title</label>
+          <input type="text" name="title" placeholder="e.g. Linked Lists — Chapter 3" required>
+        </div>
+        <div class="field" style="margin:0;">
+          <label>Description <span style="color:var(--dimmed);font-weight:400;">(optional)</span></label>
+          <textarea name="description" placeholder="Brief summary…"></textarea>
+        </div>
+        <div class="field" style="margin:0;">
+          <label>File</label>
+          <div class="upload-zone" id="uploadZone">
+            <input type="file" name="file" id="fileInput" accept=".pdf,.doc,.docx,.txt,.jpg,.png" required>
+            <div class="uz-icon"><i class="fas fa-cloud-arrow-up"></i></div>
+            <div class="uz-label" id="uzLabel">Click to browse or drag & drop</div>
+            <div class="uz-hint">PDF, DOC, DOCX, TXT, JPG, PNG — max 16 MB</div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">
+          <i class="fas fa-upload"></i> Upload Note
+        </button>
+      </div>
+    </form>
+  </div>
+</main>
+<footer><p>© 2026 Smart Share</p></footer>
+<script>
+const zone=document.getElementById('uploadZone'),input=document.getElementById('fileInput'),label=document.getElementById('uzLabel');
+input.addEventListener('change',()=>{
+  if(input.files.length){zone.classList.add('has-file');label.textContent=input.files[0].name;zone.querySelector('.uz-icon i').className='fas fa-circle-check';}
+});
+zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag-over');});
+zone.addEventListener('dragleave',()=>zone.classList.remove('drag-over'));
+zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('drag-over');if(e.dataTransfer.files.length){input.files=e.dataTransfer.files;input.dispatchEvent(new Event('change'));}});
+</script>
+</body>
+</html>

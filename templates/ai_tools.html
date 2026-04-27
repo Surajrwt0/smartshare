@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Study Tools — Smart Share</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    /* ── AI page specific styles ── */
+    .ai-wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 2.5rem 4rem;
+    }
+
+    /* Upload card */
+    .ai-upload-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .ai-upload-card h2 {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .ai-upload-card p {
+      font-size: 0.875rem;
+      color: var(--muted);
+      margin-bottom: 1.4rem;
+    }
+
+    .ai-form-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    @media(max-width:560px) { .ai-form-row { grid-template-columns: 1fr; } }
+
+
+
+    /* Loading spinner */
+    .ai-loading {
+      display: none;
+      text-align: center;
+      padding: 3rem;
+    }
+
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid var(--border2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 1rem;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Results area */
+    .ai-results { display: none; }
+
+    .result-tabs {
+      display: flex;
+      gap: 2px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+    }
+
+    .rtab-btn {
+      padding: 0.6rem 1rem;
+      background: none; border: none;
+      color: var(--muted);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: var(--transition);
+      display: flex; align-items: center; gap: 6px;
+    }
+
+    .rtab-btn:hover { color: var(--text); }
+    .rtab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .rtab-pane { display: none; }
+    .rtab-pane.active { display: block; }
+
+    /* Summary panel */
+    .summary-text {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      font-size: 0.9rem;
+      line-height: 1.75;
+      white-space: pre-wrap;
+      color: var(--text);
+    }
+
+    .summary-text strong { color: var(--accent); }
+
+    /* Question cards */
+    .q-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem 1.4rem;
+      margin-bottom: 12px;
+    }
+
+    .q-num {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--dimmed);
+      margin-bottom: 6px;
+    }
+
+    .q-text {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+      line-height: 1.4;
+    }
+
+    .q-answer {
+      display: none;
+      background: var(--surface2);
+      border-left: 3px solid var(--accent);
+      padding: 0.6rem 0.9rem;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-size: 0.875rem;
+      color: var(--muted);
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    .q-answer.visible { display: block; }
+
+    .mcq-options {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .mcq-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0.5rem 0.75rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .mcq-option:hover { border-color: var(--border2); background: var(--surface2); }
+    .mcq-option.correct { border-color: var(--green); background: rgba(63,185,80,0.08); color: var(--green); }
+    .mcq-option.wrong   { border-color: var(--red);   background: rgba(248,81,73,0.08);  color: #ff8b87; }
+
+    .mcq-key {
+      width: 22px; height: 22px;
+      border-radius: 6px;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem; font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .toggle-answer-btn {
+      font-size: 0.78rem;
+      color: var(--accent);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      display: flex; align-items: center; gap: 4px;
+    }
+
+    .toggle-answer-btn:hover { text-decoration: underline; }
+
+    /* Meta bar */
+    .ai-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0.75rem 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .ai-meta span { display: flex; align-items: center; gap: 5px; }
+
+    /* Fallback warning */
+    .fallback-warning {
+      padding: 0.75rem 1rem;
+      background: rgba(240,180,41,0.08);
+      border: 1px solid rgba(240,180,41,0.25);
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      color: #fcd34d;
+      margin-bottom: 1rem;
+      display: flex; align-items: center; gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<header class="navbar">
+  <div class="logo"><i class="fas fa-graduation-cap"></i> Smart Share</div>
+  <nav>
+    <a href="{{ url_for('home') }}"><i class="fas fa-house"></i> <span>Home</span></a>
+    {% if user.role in ['teacher','admin'] %}
+    <a href="{{ url_for('upload') }}"><i class="fas fa-upload"></i> <span>Upload</span></a>
+    {% endif %}
+    <a href="{{ url_for('my_notes') }}"><i class="fas fa-book"></i> <span>Notes</span></a>
+    <a href="{{ url_for('ai_tools') }}" class="active"><i class="fas fa-robot"></i> <span>AI Tools</span></a>
+    <a href="{{ url_for('profile') }}"><i class="fas fa-user"></i> <span>Profile</span></a>
+    <a href="{{ url_for('logout') }}"><i class="fas fa-right-from-bracket"></i> <span>Logout</span></a>
+  </nav>
+</header>
+
+<main class="page">
+  <div class="hero" style="padding-bottom:1.5rem;">
+    <div class="hero-eyebrow"><i class="fas fa-robot"></i> Powered by AI</div>
+    <h1>AI Study Tools</h1>
+    <p>Upload your notes and get an instant summary + practice questions.</p>
+  </div>
+
+  <div class="ai-wrap">
+
+    <!-- Upload card -->
+    <div class="ai-upload-card">
+      <h2>Analyse Your Notes</h2>
+      <p>Supports PDF, TXT, MD, and DOCX files — up to 16 MB.</p>
+
+      <div class="upload-zone" id="aiUploadZone">
+        <input type="file" id="aiFileInput" accept=".pdf,.txt,.md,.docx">
+        <div class="uz-icon"><i class="fas fa-cloud-arrow-up"></i></div>
+        <div class="uz-label" id="aiUzLabel">Click to browse or drag & drop</div>
+        <div class="uz-hint">PDF, TXT, MD, DOCX — max 16 MB</div>
+      </div>
+
+      <div id="aiError" class="alert alert-error" style="display:none;margin-top:12px;"></div>
+
+      <button class="btn btn-primary" id="analyseBtn"
+              style="margin-top:1rem;width:100%;" onclick="analyseNotes()">
+        <i class="fas fa-wand-magic-sparkles"></i> Analyse & Generate Questions
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div class="ai-loading" id="aiLoading">
+      <div class="spinner"></div>
+      <p style="color:var(--muted);font-size:0.875rem;" id="loadingMsg">
+        Extracting text and generating content…
+      </p>
+      <p style="color:var(--dimmed);font-size:0.78rem;margin-top:4px;">
+        This may take 10–30 seconds on the free tier.
+      </p>
+    </div>
+
+    <!-- Results -->
+    <div class="ai-results" id="aiResults">
+
+      <!-- Meta bar -->
+      <div class="ai-meta" id="aiMeta"></div>
+
+      <!-- Fallback warning -->
+      <div class="fallback-warning" id="fallbackWarning" style="display:none;">
+        <i class="fas fa-triangle-exclamation"></i>
+        AI API not configured. Showing rule-based output.
+        Set <code>HF_API_TOKEN</code> in your <code>.env</code> file for AI-powered results.
+      </div>
+
+      <!-- Result tabs -->
+      <div class="result-tabs">
+        <button class="rtab-btn active" onclick="switchRTab('summary', this)">
+          <i class="fas fa-align-left"></i> Summary
+        </button>
+        <button class="rtab-btn" onclick="switchRTab('short', this)">
+          <i class="fas fa-list-check"></i> Short Answer (5)
+        </button>
+        <button class="rtab-btn" onclick="switchRTab('mcq', this)">
+          <i class="fas fa-circle-dot"></i> MCQs (5)
+        </button>
+        <button class="rtab-btn" onclick="switchRTab('long', this)">
+          <i class="fas fa-pen-to-square"></i> Long Answer (2)
+        </button>
+      </div>
+
+      <!-- Summary tab -->
+      <div class="rtab-pane active" id="rtab-summary">
+        <div class="summary-text" id="summaryContent"></div>
+      </div>
+
+      <!-- Short answer tab -->
+      <div class="rtab-pane" id="rtab-short">
+        <div id="shortContent"></div>
+      </div>
+
+      <!-- MCQ tab -->
+      <div class="rtab-pane" id="rtab-mcq">
+        <div id="mcqContent"></div>
+      </div>
+
+      <!-- Long answer tab -->
+      <div class="rtab-pane" id="rtab-long">
+        <div id="longContent"></div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<footer><p>© 2026 Smart Share</p></footer>
+
+<script>
+// ── State ──
+// ── Upload zone ──
+const zone   = document.getElementById('aiUploadZone');
+const input  = document.getElementById('aiFileInput');
+const uzLabel = document.getElementById('aiUzLabel');
+
+input.addEventListener('change', () => {
+  if (input.files.length) {
+    zone.classList.add('has-file');
+    uzLabel.textContent = input.files[0].name;
+    zone.querySelector('.uz-icon i').className = 'fas fa-circle-check';
+  }
+});
+
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+zone.addEventListener('drop', e => {
+  e.preventDefault(); zone.classList.remove('drag-over');
+  if (e.dataTransfer.files.length) {
+    input.files = e.dataTransfer.files;
+    input.dispatchEvent(new Event('change'));
+  }
+});
+
+// ── Analyse ──
+async function analyseNotes() {
+  const errEl = document.getElementById('aiError');
+  errEl.style.display = 'none';
+
+  if (!input.files.length) {
+    errEl.textContent = 'Please select a file first.';
+    errEl.style.display = 'flex';
+    return;
+  }
+
+  // Show loading, hide results
+  document.getElementById('aiLoading').style.display = 'block';
+  document.getElementById('aiResults').style.display = 'none';
+  document.getElementById('analyseBtn').disabled = true;
+
+  // Cycle loading messages
+  const msgs = [
+    'Extracting text from your file…',
+    'Reading the content…',
+    'Generating summary…',
+    'Creating practice questions…',
+    'Almost done…',
+  ];
+  let mi = 0;
+  const msgEl = document.getElementById('loadingMsg');
+  const msgTimer = setInterval(() => {
+    mi = (mi + 1) % msgs.length;
+    msgEl.textContent = msgs[mi];
+  }, 4000);
+
+  try {
+    const fd = new FormData();
+    fd.append('file', input.files[0]);
+    fd.append('difficulty', 'medium');
+
+    const resp = await fetch('/ai/analyse', { method: 'POST', body: fd });
+    const data = await resp.json();
+
+    clearInterval(msgTimer);
+    document.getElementById('aiLoading').style.display = 'none';
+    document.getElementById('analyseBtn').disabled = false;
+
+    if (!resp.ok || data.error) {
+      errEl.textContent = data.error || 'Something went wrong.';
+      errEl.style.display = 'flex';
+      return;
+    }
+
+    renderResults(data);
+
+  } catch (err) {
+    clearInterval(msgTimer);
+    document.getElementById('aiLoading').style.display = 'none';
+    document.getElementById('analyseBtn').disabled = false;
+    errEl.textContent = 'Network error. Please try again.';
+    errEl.style.display = 'flex';
+  }
+}
+
+// ── Render ──
+function renderResults(data) {
+  // Meta bar
+  document.getElementById('aiMeta').innerHTML = `
+    <span><i class="fas fa-file-lines"></i> ${data.word_count.toLocaleString()} words</span>
+    <span><i class="fas fa-${data.ai_powered ? 'robot' : 'gears'}"></i>
+      ${data.ai_powered ? '<span style="color:var(--green)">AI-powered</span>' : '<span style="color:var(--gold)">Rule-based</span>'}
+    </span>`;
+
+  // Fallback warning
+  document.getElementById('fallbackWarning').style.display =
+    data.ai_powered ? 'none' : 'flex';
+
+  // Summary — render markdown-like formatting
+  document.getElementById('summaryContent').innerHTML =
+    formatSummary(data.summary);
+
+  // Short answer
+  document.getElementById('shortContent').innerHTML =
+    data.questions.short_answer.map((q, i) => `
+      <div class="q-card">
+        <div class="q-num">Short Answer · Q${i+1}</div>
+        <div class="q-text">${escHtml(q.question)}</div>
+        <button class="toggle-answer-btn" onclick="toggleAnswer(this)">
+          <i class="fas fa-eye"></i> Show Answer
+        </button>
+        <div class="q-answer">${escHtml(q.answer)}</div>
+      </div>`).join('');
+
+  // MCQ
+  document.getElementById('mcqContent').innerHTML =
+    data.questions.mcq.map((q, i) => `
+      <div class="q-card" data-correct="${q.answer}">
+        <div class="q-num">Multiple Choice · Q${i+1}</div>
+        <div class="q-text">${escHtml(q.question)}</div>
+        <div class="mcq-options">
+          ${Object.entries(q.options).map(([k, v]) => `
+            <div class="mcq-option" onclick="checkMcq(this, '${k}')">
+              <span class="mcq-key">${k}</span> ${escHtml(v)}
+            </div>`).join('')}
+        </div>
+      </div>`).join('');
+
+  // Long answer
+  document.getElementById('longContent').innerHTML =
+    data.questions.long_answer.map((q, i) => `
+      <div class="q-card">
+        <div class="q-num">Long Answer · Q${i+1}</div>
+        <div class="q-text">${escHtml(q.question)}</div>
+        <button class="toggle-answer-btn" onclick="toggleAnswer(this)">
+          <i class="fas fa-eye"></i> Show Model Answer
+        </button>
+        <div class="q-answer">${escHtml(q.answer)}</div>
+      </div>`).join('');
+
+  document.getElementById('aiResults').style.display = 'block';
+  // Scroll to results
+  document.getElementById('aiResults').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── Formatting helpers ──
+function formatSummary(text) {
+  return text
+    .replace(/## (.+)/g, '<strong style="color:var(--accent);display:block;margin:1rem 0 0.4rem;font-size:0.95rem;text-transform:uppercase;letter-spacing:.04em;">$1</strong>')
+    .replace(/^- (.+)/gm, '<span style="display:block;padding-left:1em;margin:3px 0;">• $1</span>')
+    .replace(/\n/g, '<br>');
+}
+
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+function toggleAnswer(btn) {
+  const ans = btn.nextElementSibling;
+  const showing = ans.classList.toggle('visible');
+  btn.innerHTML = showing
+    ? '<i class="fas fa-eye-slash"></i> Hide Answer'
+    : '<i class="fas fa-eye"></i> Show Answer';
+}
+
+function checkMcq(optEl, key) {
+  const card    = optEl.closest('.q-card');
+  const correct = card.dataset.correct;
+  // Disable all options in this card
+  card.querySelectorAll('.mcq-option').forEach(o => {
+    o.style.pointerEvents = 'none';
+    o.classList.toggle('correct', o.dataset? false : false); // reset
+  });
+  optEl.classList.add(key === correct ? 'correct' : 'wrong');
+  if (key !== correct) {
+    // Highlight the correct one
+    card.querySelectorAll('.mcq-option').forEach(o => {
+      if (o.textContent.trim().startsWith(correct)) o.classList.add('correct');
+    });
+  }
+}
+
+// ── Result tabs ──
+function switchRTab(name, btn) {
+  document.querySelectorAll('.rtab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.rtab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('rtab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>

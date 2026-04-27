@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><title>Admin — Smart Share</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .tab-bar { display:flex; gap:2px; border-bottom:1px solid var(--border); margin-bottom:1.5rem; }
+    .tab-btn { padding:.6rem 1.1rem; background:none; border:none; color:var(--muted); font-family:var(--font-body); font-size:.875rem; font-weight:500; cursor:pointer; border-bottom:2px solid transparent; transition:var(--transition); display:flex; align-items:center; gap:6px; }
+    .tab-btn:hover { color:var(--text); }
+    .tab-btn.active { color:var(--accent); border-bottom-color:var(--accent); }
+    .tab-pane { display:none; } .tab-pane.active { display:block; }
+    .add-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    @media(max-width:600px){ .add-form-grid{grid-template-columns:1fr;} }
+  </style>
+</head>
+<body>
+<header class="navbar">
+  <div class="logo"><i class="fas fa-graduation-cap"></i> Smart Share <span class="admin-badge">Admin</span></div>
+  <nav>
+    <a href="{{ url_for('admin_dashboard') }}" class="active"><i class="fas fa-chart-bar"></i> <span>Dashboard</span></a>
+    <a href="{{ url_for('profile') }}"><i class="fas fa-user"></i> <span>Profile</span></a>
+    <a href="{{ url_for('logout') }}"><i class="fas fa-right-from-bracket"></i> <span>Logout</span></a>
+  </nav>
+</header>
+
+<main class="page">
+  <div class="page-header" style="max-width:1200px;">
+    <div class="page-header-left">
+      <h1>Admin Dashboard</h1>
+      <p>Manage users, subjects, and notes</p>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-bar" style="max-width:1200px;">
+    {% for num,lbl,icon,color,bg in [
+      (stats.total_users,"Total Users","fas fa-users","#58a6ff","rgba(88,166,255,0.1)"),
+      (stats.students,"Students","fas fa-user-graduate","#3fb950","rgba(63,185,80,0.1)"),
+      (stats.teachers,"Teachers","fas fa-chalkboard-teacher","var(--purple)","rgba(163,113,247,0.1)"),
+      (stats.total_notes,"Total Notes","fas fa-file-lines","#f0b429","rgba(240,180,41,0.1)"),
+    ] %}
+    <div class="stat-tile">
+      <div class="stat-icon" style="background:{{ bg }};color:{{ color }};"><i class="{{ icon }}"></i></div>
+      <div><div class="stat-num" style="color:{{ color }};">{{ num }}</div><div class="stat-lbl">{{ lbl }}</div></div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="dashboard-wrap">
+
+    <!-- Tabs -->
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('teachers',this)"><i class="fas fa-chalkboard-teacher"></i> Teachers</button>
+      <button class="tab-btn" onclick="switchTab('students',this)"><i class="fas fa-user-graduate"></i> Students</button>
+      <button class="tab-btn" onclick="switchTab('notes',this)"><i class="fas fa-file-lines"></i> Recent Notes</button>
+    </div>
+
+    <!-- Teachers tab -->
+    <div class="tab-pane active" id="tab-teachers">
+      <!-- Add teacher form -->
+      <div class="panel" style="margin-bottom:16px;">
+        <div class="panel-title"><i class="fas fa-user-plus"></i> Add New Teacher</div>
+        <div class="add-form-grid">
+          <div class="field" style="margin:0;"><label>Full Name</label><input type="text" id="t_name" placeholder="Prof. Name"></div>
+          <div class="field" style="margin:0;"><label>Email</label><input type="email" id="t_email" placeholder="teacher@college.com"></div>
+          <div class="field" style="margin:0;"><label>Password</label><input type="password" id="t_pw" placeholder="Min. 6 chars"></div>
+          <div class="field" style="margin:0;">
+            <label>Assign Subject</label>
+            <select id="t_subject">
+              <option value="">— Select subject —</option>
+              {% for s in subjects %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div id="t_err" class="alert alert-error" style="display:none;margin-top:10px;"></div>
+        <button class="btn btn-primary btn-sm" style="margin-top:12px;" onclick="addUser('teacher')">
+          <i class="fas fa-plus"></i> Add Teacher
+        </button>
+      </div>
+
+      <!-- Teachers table -->
+      <div class="panel">
+        <div class="panel-title"><i class="fas fa-list"></i> All Teachers</div>
+        <table class="data-table" id="teachersTable">
+          <thead><tr><th>Name</th><th>Email</th><th>Subject</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for t in teachers %}
+            <tr id="user-{{ t.id }}">
+              <td>{{ t.name }}</td>
+              <td style="color:var(--muted);">{{ t.email }}</td>
+              <td>
+                <span class="badge {% if t.assigned_subject %}badge-purple{% else %}badge-unassigned{% endif %}"
+                      id="badge-{{ t.id }}">{{ t.assigned_subject or 'Unassigned' }}</span>
+              </td>
+              <td style="display:flex;gap:8px;align-items:center;">
+                <button class="btn btn-ghost btn-sm"
+                        onclick="openAssignModal({{ t.id }},'{{ t.name }}','{{ t.assigned_subject or '' }}')">
+                  <i class="fas fa-pen"></i> {{ 'Change' if t.assigned_subject else 'Assign' }}
+                </button>
+                <button class="btn btn-danger btn-sm btn-icon" onclick="deleteUser({{ t.id }})" title="Remove">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" style="color:var(--muted);">No teachers yet. Add one above.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Students tab -->
+    <div class="tab-pane" id="tab-students">
+      <!-- Add student form -->
+      <div class="panel" style="margin-bottom:16px;">
+        <div class="panel-title"><i class="fas fa-user-plus"></i> Add New Student</div>
+        <div class="add-form-grid">
+          <div class="field" style="margin:0;"><label>Full Name</label><input type="text" id="s_name" placeholder="Student Name"></div>
+          <div class="field" style="margin:0;"><label>Email</label><input type="email" id="s_email" placeholder="student@college.com"></div>
+          <div class="field" style="margin:0;"><label>Password</label><input type="password" id="s_pw" placeholder="Min. 6 chars"></div>
+        </div>
+        <div id="s_err" class="alert alert-error" style="display:none;margin-top:10px;"></div>
+        <button class="btn btn-primary btn-sm" style="margin-top:12px;" onclick="addUser('student')">
+          <i class="fas fa-plus"></i> Add Student
+        </button>
+      </div>
+
+      <!-- Students table -->
+      <div class="panel">
+        <div class="panel-title"><i class="fas fa-list"></i> All Students</div>
+        <table class="data-table" id="studentsTable">
+          <thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for s in students %}
+            <tr id="user-{{ s.id }}">
+              <td>{{ s.name }}</td>
+              <td style="color:var(--muted);">{{ s.email }}</td>
+              <td style="color:var(--muted);">{{ s.created_at.strftime('%b %d, %Y') }}</td>
+              <td>
+                <button class="btn btn-danger btn-sm btn-icon" onclick="deleteUser({{ s.id }})" title="Remove">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" style="color:var(--muted);">No students yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Notes tab -->
+    <div class="tab-pane" id="tab-notes">
+      <div class="panel">
+        <div class="panel-title"><i class="fas fa-file-arrow-up"></i> Recent Uploads</div>
+        <table class="data-table">
+          <thead><tr><th>Title</th><th>Subject</th><th>Uploaded by</th><th>Date</th><th></th></tr></thead>
+          <tbody>
+            {% for note in recent_notes %}
+            <tr>
+              <td>{{ note.title }}</td>
+              <td><span class="badge badge-blue">{{ note.subject }}</span></td>
+              <td style="color:var(--muted);">{{ note.uploader.name }}</td>
+              <td style="color:var(--muted);">{{ note.formatted_date() }}</td>
+              <td>{% if note.filename %}
+                <a href="{{ url_for('download_note', note_id=note.id) }}" class="btn btn-ghost btn-sm btn-icon" title="Download">
+                  <i class="fas fa-download"></i>
+                </a>{% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" style="color:var(--muted);">No uploads yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</main>
+<footer><p>© 2026 Smart Share</p></footer>
+
+<!-- Assign subject modal -->
+<div class="modal-overlay" id="assignModal">
+  <div class="modal">
+    <h2>Assign Subject</h2>
+    <p id="modalTeacherName" style="color:var(--muted);margin-bottom:1rem;font-size:.875rem;"></p>
+    <select id="subjectSelect">
+      <option value="">— Select subject —</option>
+      {% for s in subjects %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+    </select>
+    <div class="modal-buttons" style="margin-top:1rem;">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveAssignment()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Tabs ──
+function switchTab(name, btn){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── Add user ──
+function addUser(role){
+  const isTeacher = role==='teacher';
+  const name    = document.getElementById(isTeacher?'t_name':'s_name').value.trim();
+  const email   = document.getElementById(isTeacher?'t_email':'s_email').value.trim();
+  const pw      = document.getElementById(isTeacher?'t_pw':'s_pw').value.trim();
+  const subject = isTeacher ? document.getElementById('t_subject').value : '';
+  const errEl   = document.getElementById(isTeacher?'t_err':'s_err');
+
+  errEl.style.display='none';
+  if(!name||!email||!pw){ errEl.textContent='All fields are required.'; errEl.style.display='flex'; return; }
+
+  const fd=new FormData();
+  fd.append('name',name); fd.append('email',email);
+  fd.append('password',pw); fd.append('role',role);
+  if(subject) fd.append('subject',subject);
+
+  fetch('/admin/add_user',{method:'POST',body:fd})
+    .then(r=>r.json()).then(d=>{
+      if(d.error){ errEl.textContent=d.error; errEl.style.display='flex'; return; }
+      // Append to table
+      const tbody = document.querySelector(isTeacher?'#teachersTable tbody':'#studentsTable tbody');
+      // Remove "no data" row if present
+      const noDataRow = tbody.querySelector('td[colspan]');
+      if(noDataRow) noDataRow.closest('tr').remove();
+
+      const tr = document.createElement('tr');
+      tr.id = 'user-'+d.id;
+      if(isTeacher){
+        tr.innerHTML = `
+          <td>${d.name}</td>
+          <td style="color:var(--muted)">${d.email}</td>
+          <td><span class="badge ${d.subject?'badge-purple':'badge-unassigned'}" id="badge-${d.id}">${d.subject||'Unassigned'}</span></td>
+          <td style="display:flex;gap:8px;align-items:center;">
+            <button class="btn btn-ghost btn-sm" onclick="openAssignModal(${d.id},'${d.name}','${d.subject}')">
+              <i class="fas fa-pen"></i> ${d.subject?'Change':'Assign'}
+            </button>
+            <button class="btn btn-danger btn-sm btn-icon" onclick="deleteUser(${d.id})"><i class="fas fa-trash"></i></button>
+          </td>`;
+      } else {
+        const today = new Date().toLocaleDateString('en-US',{month:'short',day:'2-digit',year:'numeric'});
+        tr.innerHTML = `
+          <td>${d.name}</td>
+          <td style="color:var(--muted)">${d.email}</td>
+          <td style="color:var(--muted)">${today}</td>
+          <td><button class="btn btn-danger btn-sm btn-icon" onclick="deleteUser(${d.id})"><i class="fas fa-trash"></i></button></td>`;
+      }
+      tbody.appendChild(tr);
+      // Clear form
+      ['t_name','t_email','t_pw','s_name','s_email','s_pw'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+      if(document.getElementById('t_subject')) document.getElementById('t_subject').value='';
+    });
+}
+
+// ── Delete user ──
+function deleteUser(id){
+  if(!confirm('Remove this user? Their uploaded notes will remain.'))return;
+  fetch('/admin/users/delete/'+id,{method:'POST'})
+    .then(r=>r.json()).then(d=>{
+      if(d.success){
+        const el=document.getElementById('user-'+id);
+        el.style.transition='opacity .2s'; el.style.opacity='0';
+        setTimeout(()=>el.remove(),220);
+      }
+    });
+}
+
+// ── Assign subject modal ──
+let currentTid=null;
+function openAssignModal(id,name,cur){
+  currentTid=id;
+  document.getElementById('modalTeacherName').textContent=name;
+  document.getElementById('subjectSelect').value=cur||'';
+  document.getElementById('assignModal').classList.add('active');
+}
+function closeModal(){ document.getElementById('assignModal').classList.remove('active'); currentTid=null; }
+function saveAssignment(){
+  const sub=document.getElementById('subjectSelect').value;
+  if(!sub){alert('Select a subject');return;}
+  const fd=new FormData(); fd.append('teacher_id',currentTid); fd.append('subject',sub);
+  fetch('/admin/assign',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+    if(d.success){
+      const b=document.getElementById('badge-'+currentTid);
+      b.textContent=sub; b.className='badge badge-purple';
+      closeModal();
+    }
+  });
+}
+document.getElementById('assignModal').addEventListener('click',e=>{ if(e.target===document.getElementById('assignModal'))closeModal(); });
+</script>
+</body>
+</html>

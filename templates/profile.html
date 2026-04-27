@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><title>Profile — Smart Share</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+<header class="navbar">
+  <div class="logo"><i class="fas fa-graduation-cap"></i> Smart Share</div>
+  <nav>
+    <a href="{{ url_for('home') if user.role != 'admin' else url_for('admin_dashboard') }}"><i class="fas fa-house"></i> <span>Home</span></a>
+    {% if user.role in ['teacher','admin'] %}
+    <a href="{{ url_for('upload') if user.role=='teacher' else url_for('admin_dashboard') }}"><i class="fas fa-upload"></i> <span>{{ 'Upload' if user.role=='teacher' else 'Dashboard' }}</span></a>
+    {% endif %}
+    {% if user.role != 'admin' %}
+    <a href="{{ url_for('my_notes') }}"><i class="fas fa-book"></i> <span>Notes</span></a>
+    {% endif %}
+    <a href="{{ url_for('ai_tools') }}"><i class="fas fa-robot"></i> <span>AI Tools</span></a>
+    <a href="{{ url_for('profile') }}" class="active"><i class="fas fa-user"></i> <span>Profile</span></a>
+    <a href="{{ url_for('logout') }}"><i class="fas fa-right-from-bracket"></i> <span>Logout</span></a>
+  </nav>
+</header>
+<main class="page">
+  <div class="profile-wrap">
+    <!-- Sidebar -->
+    <aside class="profile-sidebar">
+      <div class="avatar" id="avatarEl" style="background:{{ user_obj.avatar_color or '#3b82f6' }};">
+        {{ user_obj.name[0].upper() }}
+      </div>
+      <div class="profile-name">{{ user_obj.name }}</div>
+      <span class="badge {% if user_obj.role=='admin' %}badge-gold{% elif user_obj.role=='teacher' %}badge-purple{% else %}badge-blue{% endif %}"
+            style="margin-bottom:.75rem;">{{ user_obj.role }}</span>
+      {% if user_obj.assigned_subject %}
+      <div style="font-size:.78rem;color:var(--muted);margin-bottom:.5rem;">
+        <i class="fas fa-book-open"></i> {{ user_obj.assigned_subject }}
+      </div>
+      {% endif %}
+      <p class="profile-bio">{{ user_obj.bio or 'No bio yet.' }}</p>
+      {% if user_obj.role != 'student' %}
+      <div class="profile-stat">
+        <div class="num">{{ notes_uploaded }}</div>
+        <div class="lbl">Notes uploaded</div>
+      </div>
+      {% endif %}
+      <p class="member-since"><i class="fas fa-calendar-alt"></i> Member since {{ user_obj.created_at.strftime('%b %Y') }}</p>
+    </aside>
+
+    <!-- Main -->
+    <div>
+      {% if success %}<div class="alert alert-success" style="margin-bottom:1rem;"><i class="fas fa-circle-check"></i> {{ success }}</div>{% endif %}
+      {% if error   %}<div class="alert alert-error"   style="margin-bottom:1rem;"><i class="fas fa-circle-exclamation"></i> {{ error }}</div>{% endif %}
+
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab('info',this)"><i class="fas fa-pen"></i> Edit Profile</button>
+        <button class="tab-btn" onclick="switchTab('password',this)"><i class="fas fa-lock"></i> Password</button>
+        {% if user_obj.role != 'student' %}
+        <button class="tab-btn" onclick="switchTab('activity',this)"><i class="fas fa-history"></i> Uploads</button>
+        {% endif %}
+      </div>
+
+      <!-- Edit profile -->
+      <div class="tab-pane active" id="tab-info">
+        <div class="panel">
+          <form method="POST">
+            <input type="hidden" name="action" value="update_info">
+            <div class="field"><label>Full name</label><input type="text" name="name" value="{{ user_obj.name }}" required></div>
+            <div class="field"><label>Email <span style="color:var(--dimmed);">(read-only)</span></label>
+              <input type="email" value="{{ user_obj.email }}" disabled style="opacity:.45;cursor:not-allowed;"></div>
+            <div class="field"><label>Bio</label>
+              <textarea name="bio" maxlength="300" placeholder="Tell others about yourself…">{{ user_obj.bio or '' }}</textarea></div>
+            <div class="field">
+              <label>Avatar colour</label>
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <input type="color" name="avatar_color" id="colorPicker" value="{{ user_obj.avatar_color or '#3b82f6' }}" onchange="syncColor(this.value)">
+                <div class="color-presets">
+                  {% for c in ['#58a6ff','#3b82f6','var(--purple)','#db2777','#3fb950','#f0b429','#f85149','#0ea5e9'] %}
+                  <div class="color-dot {% if (user_obj.avatar_color or '#3b82f6')==c %}selected{% endif %}"
+                       style="background:{{ c }};" onclick="pickColor('{{ c }}')"></div>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save changes</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Password -->
+      <div class="tab-pane" id="tab-password">
+        <div class="panel">
+          <form method="POST">
+            <input type="hidden" name="action" value="change_password">
+            <div class="field"><label>Current password</label><input type="password" name="current_password" placeholder="••••••••" required></div>
+            <div class="field"><label>New password</label><input type="password" name="new_password" id="np" placeholder="Min. 6 characters" required></div>
+            <div class="field"><label>Confirm new password</label>
+              <input type="password" name="confirm_password" id="cp" placeholder="Repeat new password" required>
+              <div id="pwMsg" style="margin-top:4px;"></div>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-lock"></i> Update password</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Uploads -->
+      {% if user_obj.role != 'student' %}
+      <div class="tab-pane" id="tab-activity">
+        <div class="panel">
+          <div class="panel-title"><i class="fas fa-upload"></i> Recent Uploads
+            <span style="margin-left:auto;font-size:.78rem;color:var(--muted);font-weight:400;">{{ notes_uploaded }} total</span>
+          </div>
+          {% if recent_notes %}
+            {% for note in recent_notes %}
+            <div class="mini-note">
+              <div class="mini-note-info">
+                <div class="mini-note-title"><i class="{{ note.file_icon() }}" style="color:var(--accent);margin-right:4px;"></i>{{ note.title }}</div>
+                <div class="mini-note-meta">{{ note.subject }} · {{ note.formatted_date() }}</div>
+              </div>
+              {% if note.filename %}
+              <a href="{{ url_for('download_note', note_id=note.id) }}" class="btn btn-ghost btn-sm"><i class="fas fa-download"></i></a>
+              {% endif %}
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="empty-state" style="padding:2rem 0;">
+              <i class="fas fa-cloud-arrow-up"></i>
+              <p>No uploads yet. <a href="{{ url_for('upload') }}">Upload now →</a></p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</main>
+<footer><p>© 2026 Smart Share</p></footer>
+<script>
+function switchTab(name,btn){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active'); btn.classList.add('active');
+}
+const action="{{ request.form.get('action','') }}";
+if(action==='change_password') document.addEventListener('DOMContentLoaded',()=>switchTab('password',document.querySelectorAll('.tab-btn')[1]));
+function syncColor(v){ document.getElementById('avatarEl').style.background=v; document.querySelectorAll('.color-dot').forEach(d=>d.classList.remove('selected')); }
+function pickColor(v){ document.getElementById('colorPicker').value=v; syncColor(v); event.currentTarget.classList.add('selected'); }
+const np=document.getElementById('np'),cp=document.getElementById('cp'),msg=document.getElementById('pwMsg');
+function checkPw(){ if(!cp.value){msg.textContent='';return;} if(np.value===cp.value){msg.className='pw-match-ok';msg.textContent='✓ Passwords match';}else{msg.className='pw-match-err';msg.textContent='✗ Do not match';} }
+if(np&&cp){ np.addEventListener('input',checkPw); cp.addEventListener('input',checkPw); }
+</script>
+</body>
+</html>

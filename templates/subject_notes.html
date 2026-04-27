@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><title>{{ data.title }} — Smart Share</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+<header class="navbar">
+  <div class="logo"><i class="fas fa-graduation-cap"></i> Smart Share</div>
+  <nav>
+    <a href="{{ url_for('home') }}"><i class="fas fa-house"></i> <span>Home</span></a>
+    {% if user.role in ['teacher','admin'] %}
+    <a href="{{ url_for('upload') }}"><i class="fas fa-upload"></i> <span>Upload</span></a>
+    {% endif %}
+    <a href="{{ url_for('my_notes') }}" class="active"><i class="fas fa-book"></i> <span>Notes</span></a>
+    <a href="{{ url_for('ai_tools') }}"><i class="fas fa-robot"></i> <span>AI Tools</span></a>
+    <a href="{{ url_for('profile') }}"><i class="fas fa-user"></i> <span>Profile</span></a>
+    <a href="{{ url_for('logout') }}"><i class="fas fa-right-from-bracket"></i> <span>Logout</span></a>
+  </nav>
+</header>
+<main class="page">
+  <div class="hero" style="padding-bottom:1.5rem;">
+    <div class="hero-eyebrow"><i class="{{ data.icon }}"></i> {{ data.subtitle }}</div>
+    <h1>{{ data.title }}</h1>
+  </div>
+  <div class="notes-section">
+    <div class="notes-toolbar">
+      <div class="search-box">
+        <i class="fas fa-magnifying-glass"></i>
+        <input type="text" id="searchInput" placeholder="Search notes…">
+      </div>
+      {% if is_authorized %}
+      <a href="{{ url_for('upload') }}" class="btn btn-primary btn-sm">
+        <i class="fas fa-plus"></i> Add Note
+      </a>
+      {% endif %}
+    </div>
+    <div class="notes-grid">
+      {% if notes %}
+        {% for note in notes %}
+        {% set ext = note.file_extension() %}
+        <div class="note-card" id="note-{{ note.id }}"
+             data-title="{{ note.title }}" data-date="{{ note.formatted_date() }}">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+            {% if note.filename %}
+            <span class="file-type-badge ft-{{ ext }}">
+              <i class="{{ note.file_icon() }}"></i> {{ ext or 'file' }}
+            </span>
+            {% else %}<span></span>{% endif %}
+            <span style="font-size:0.72rem;color:var(--dimmed);">{{ note.formatted_date() }}</span>
+          </div>
+          <h3>{{ note.title }}</h3>
+          {% if note.description %}<p class="note-desc">{{ note.description }}</p>{% endif %}
+          <div class="note-meta-row">
+            <span><i class="fas fa-user"></i> {{ note.uploader.name }}</span>
+            {% if note.original_filename %}
+            <span><i class="fas fa-paperclip"></i> {{ note.display_filename() }}</span>
+            {% endif %}
+          </div>
+          <div class="note-actions">
+            {% if note.filename %}
+            <a href="{{ url_for('download_note', note_id=note.id) }}" class="btn btn-ghost btn-sm">
+              <i class="fas fa-download"></i> Download
+            </a>
+            {% else %}
+            <span class="btn btn-ghost btn-sm" style="opacity:0.4;cursor:not-allowed;">
+              <i class="fas fa-ban"></i> No file
+            </span>
+            {% endif %}
+            {% if is_authorized %}
+            <button class="btn btn-danger btn-sm"
+                    onclick="deleteNote('{{ subject_key }}',{{ note.id }},this)">
+              <i class="fas fa-trash"></i>
+            </button>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state" style="grid-column:1/-1;">
+          <i class="fas fa-folder-open"></i>
+          <p>No notes yet for this subject.</p>
+          {% if is_authorized %}
+          <a href="{{ url_for('upload') }}">Upload the first one →</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</main>
+<footer><p>© 2026 Smart Share</p></footer>
+<script>
+document.getElementById('searchInput').addEventListener('input',function(){
+  const t=this.value.toLowerCase();
+  document.querySelectorAll('.note-card').forEach(c=>{
+    c.style.display=(c.dataset.title.toLowerCase().includes(t)||c.dataset.date.toLowerCase().includes(t))?'':'none';
+  });
+});
+function deleteNote(key,id,btn){
+  if(!confirm('Delete this note permanently?'))return;
+  btn.disabled=true;
+  fetch(`/notes/${key}/delete/${id}`,{method:'POST'})
+    .then(r=>r.json()).then(d=>{
+      if(d.success){
+        const el=document.getElementById(`note-${id}`);
+        el.style.transition='opacity .25s,transform .25s';
+        el.style.opacity='0';el.style.transform='scale(.95)';
+        setTimeout(()=>el.remove(),260);
+      } else btn.disabled=false;
+    }).catch(()=>btn.disabled=false);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Home — Smart Share</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+<header class="navbar">
+  <div class="logo"><i class="fas fa-graduation-cap"></i> Smart Share</div>
+  <nav>
+    <a href="{{ url_for('home') }}" class="active"><i class="fas fa-house"></i> <span>Home</span></a>
+    {% if user.role in ['teacher','admin'] %}
+    <a href="{{ url_for('upload') }}"><i class="fas fa-upload"></i> <span>Upload</span></a>
+    {% endif %}
+    <a href="{{ url_for('my_notes') }}"><i class="fas fa-book"></i> <span>Notes</span></a>
+    <a href="{{ url_for('ai_tools') }}"><i class="fas fa-robot"></i> <span>AI Tools</span></a>
+    <a href="{{ url_for('profile') }}"><i class="fas fa-user"></i> <span>Profile</span></a>
+    <a href="{{ url_for('logout') }}"><i class="fas fa-right-from-bracket"></i> <span>Logout</span></a>
+  </nav>
+</header>
+
+<main class="page">
+  <div class="hero">
+    <div class="hero-eyebrow"><i class="fas fa-star"></i> Smart Share</div>
+    {% if user.role == 'teacher' %}
+      <h1>Welcome,<br>{{ user.name.split()[0] }}</h1>
+      <p>Managing <strong style="color:var(--accent)">{{ user.subject }}</strong> notes.</p>
+    {% else %}
+      <h1>All your notes,<br>one place.</h1>
+      <p>Browse subjects, download resources, ace your exams.</p>
+    {% endif %}
+  </div>
+
+  <section class="subject-section">
+    <div class="section-label">Browse subjects</div>
+    <div class="subject-grid">
+      {% set colors = {"dsa":"#58a6ff","dbms":"var(--purple)","python":"#3fb950","maths":"#f0b429","stockmarket":"#f85149","computer_network":"#39c5cf"} %}
+      {% set subs = {"dsa":"fa-code","dbms":"fa-database","python":"fa-python","maths":"fa-calculator","stockmarket":"fa-chart-line","computer_network":"fa-network-wired"} %}
+      {% for label, meta, key in subjects %}
+      {% if meta %}
+      <a class="subject-card" href="{{ url_for('subject_notes', subject_key=key) }}"
+         style="--card-color:{{ colors.get(key,'#58a6ff') }}">
+        <div class="card-icon"><i class="{% if key=='python' %}fab{% else %}fas{% endif %} {{ subs.get(key,'fa-book') }}"></i></div>
+        <div class="card-name">{{ meta.label }}</div>
+        <div class="card-sub">{{ meta.subtitle }}</div>
+        <i class="fas fa-arrow-right card-arrow"></i>
+      </a>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </section>
+</main>
+<footer><p>© 2026 Smart Share</p></footer>
+</body>
+</html>

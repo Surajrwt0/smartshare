@@ -1,0 +1,246 @@
+:root {
+    --primary: #ffffff;
+    --accent: #7dd3fc;
+    --error: #ff6b6b;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    /* Deep cinematic blue grading */
+    background: linear-gradient(
+        135deg,
+        #0f2027 0%,     /* deep navy */
+        #203a43 35%,    /* blue-grey */
+        #2c5364 65%,    /* muted steel blue */
+        #1c3b57 100%    /* dark ocean blue */
+    );
+}
+/* Glass Card */
+/* Login Card - Adjusted for Blue Background */
+.login-container {
+    width: 100%;
+    max-width: 420px;
+    padding: 2.8rem;
+    border-radius: 20px;
+
+    /* Softer glass tone */
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(25px);
+    -webkit-backdrop-filter: blur(25px);
+
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
+
+    color: #e0f2fe; /* Soft blue-white text */
+    text-align: center;
+}
+
+/* Title */
+.login-container h2 {
+    margin-bottom: 1.8rem;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+/* Labels */
+.form-group label {
+    color: #cbd5e1;
+}
+
+/* Inputs */
+.form-group input {
+    width: 100%;
+    padding: 0.9rem;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+
+    background: rgba(15, 23, 42, 0.6); /* Deep blue glass */
+    color: #e0f2fe;
+    font-size: 1rem;
+    transition: 0.3s ease;
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: #38bdf8;
+    box-shadow: 0 0 15px rgba(56, 189, 248, 0.5);
+}
+
+/* Button */
+.btn {
+    width: 100%;
+    padding: 1rem;
+    border-radius: 12px;
+    border: none;
+
+    background: linear-gradient(135deg, #38bdf8, #2563eb);
+    color: white;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(37, 99, 235, 0.5);
+}
+
+/* Links */
+.forgot a,
+.signup a {
+    color: #7dd3fc;
+}
+
+.forgot a:hover,
+.signup a:hover {
+    color: white;
+}
+
+/* Sticker */
+.logo-box {
+    font-size: 2.3rem;
+    margin-bottom: 0.8rem;
+}
+
+.logo-box span {
+    display: block;
+    font-size: 1rem;
+    font-weight: 600;
+    margin-top: 0.4rem;
+    color: rgba(255,255,255,0.9);
+}
+
+/* Title */
+.login-container h2 {
+    margin-bottom: 1.8rem;
+    font-weight: 600;
+}
+
+/* Form */
+.form-group {
+    margin-bottom: 1.3rem;
+    text-align: left;
+}
+
+.form-group label {
+    font-size: 0.9rem;
+    margin-bottom: 0.4rem;
+    display: block;
+    color: rgba(255,255,255,0.9);
+}
+
+.form-group input {
+    width: 100%;
+    padding: 0.9rem;
+    border-radius: 12px;
+    border: none;
+    background: rgba(255, 255, 255, 0.18);
+    color: white;
+    font-size: 1rem;
+    transition: 0.3s ease;
+}
+
+.form-group input:focus {
+    outline: none;
+    background: rgba(255, 255, 255, 0.25);
+    box-shadow: 0 0 15px rgba(125, 211, 252, 0.6);
+}
+
+/* Forgot */
+.forgot {
+    text-align: right;
+    margin-bottom: 1rem;
+}
+
+.forgot a {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.85);
+    text-decoration: none;
+}
+
+.forgot a:hover {
+    color: var(--accent);
+}
+
+/* Button */
+.btn {
+    width: 100%;
+    padding: 1rem;
+    border-radius: 12px;
+    border: none;
+    background: white;
+    color: #1e3a8a;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.btn:hover {
+    background: #e0f2fe;
+    transform: translateY(-3px);
+}
+
+/* Signup */
+.signup {
+    margin-top: 1.3rem;
+    font-size: 0.9rem;
+    color: rgba(255,255,255,0.9);
+}
+
+.signup a {
+    color: white;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.signup a:hover {
+    text-decoration: underline;
+}
+
+/* Error */
+.error-message {
+    color: var(--error);
+    margin-bottom: 1rem;
+    display: none;
+    font-size: 0.9rem;
+}
+
+/* Select Dropdown */
+.form-group select {
+    width: 100%;
+    padding: 0.9rem;
+    border-radius: 12px;
+    border: none;
+    background: rgba(255, 255, 255, 0.18);
+    color: white;
+    font-size: 1rem;
+    transition: 0.3s ease;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+}
+
+.form-group select:focus {
+    outline: none;
+    background: rgba(255, 255, 255, 0.25);
+    box-shadow: 0 0 15px rgba(125, 211, 252, 0.6);
+}
+
+.form-group select option {
+    background: #1e3a8a;
+    color: white;
+}
